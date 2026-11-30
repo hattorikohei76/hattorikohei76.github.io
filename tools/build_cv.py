@@ -223,7 +223,7 @@ def cv_sections(cv, lang):
                 body.append(r"  \item " + r"\\ ".join([main] + [r"\cvnote{%s}" % n for n in notes if n]))
             body.append(r"\end{cvitems}")
         if body:
-            out.append(r"\cvsection{%s}" % text(title, lang))
+            out.append(r"\cvsection[24mm]{%s}" % text(title, lang))
             out += body
     return out
 
@@ -237,7 +237,7 @@ def grants(pubs, lang):
     sec = pubs.find(id="grants")
     if sec is None:
         return []
-    out = [r"\cvsection{%s}" % section_title(pubs, "grants", lang), r"\begin{cvitems}"]
+    out = [r"\cvsection[24mm]{%s}" % section_title(pubs, "grants", lang), r"\begin{cvitems}"]
     for li in sec.find_all("li", cls="pub"):
         a = li.find(cls="pub-title")
         title = text(a, lang)
@@ -326,8 +326,10 @@ TEMPLATE = r"""% このファイルは tools/build_cv.py が自動で作りま�
 
 % ---- 見出し
 \newcommand{\cvheadfont}{\sffamily\gtfamily\bfseries}
-\newcommand{\cvsection}[1]{\par\addvspace{5.5mm}\Needspace{36mm}%
-  {\noindent\cvheadfont\large\color{cvaccent}#1\par}\nobreak\vskip 1.2mm
+% 1 つ目の引数（省略可）は、見出しの下に最低限必要な高さ。足りなければ次のページから始める。
+% 既定は小見出しが続く節（発表）向け。箇条書きだけの節は見出し＋1 項目ぶんの 24mm で足りる。
+\newcommand{\cvsection}[2][36mm]{\par\addvspace{5.5mm}\Needspace{#1}%
+  {\noindent\cvheadfont\large\color{cvaccent}#2\par}\nobreak\vskip 1.2mm
   {\color{cvrule}\hrule height .6pt}\nobreak\vskip 2.8mm}
 \newcommand{\cvsubsection}[1]{\par\addvspace{4mm}\Needspace{28mm}%
   {\noindent\cvheadfont #1\par}\nobreak\vskip 1mm}

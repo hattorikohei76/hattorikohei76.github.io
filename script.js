@@ -443,7 +443,7 @@
   });
 })();
 
-// ===== 論文：アブストラクトの開閉と BibTeX のコピー =====
+// ===== 論文：アブストラクトの開閉 =====
 (function () {
   document.querySelectorAll("[data-abstract-toggle]").forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -452,39 +452,6 @@
       box.hidden = !open;
       btn.setAttribute("aria-expanded", open ? "true" : "false");
       btn.classList.toggle("is-on", open);
-    });
-  });
-
-  function copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text).catch(function () { return copyFallback(text); });
-    }
-    return copyFallback(text);
-  }
-  function copyFallback(text) {
-    return new Promise(function (resolve, reject) {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy") ? resolve() : reject(); } catch (e) { reject(e); }
-      document.body.removeChild(ta);
-    });
-  }
-
-  document.querySelectorAll("[data-bibtex-copy]").forEach(function (btn) {
-    const label = btn.innerHTML;
-    btn.addEventListener("click", function () {
-      const pre = btn.closest(".pub-body").querySelector(".pub-bibtex");
-      copyText(pre.textContent).then(function () {
-        btn.innerHTML = '<span data-ja>コピーしました ✓</span><span data-en>Copied ✓</span>';
-        btn.classList.add("is-on");
-        setTimeout(function () { btn.innerHTML = label; btn.classList.remove("is-on"); }, 1800);
-      }, function () {
-        pre.hidden = false;   // コピーできない環境では BibTeX を表示する
-      });
     });
   });
 })();

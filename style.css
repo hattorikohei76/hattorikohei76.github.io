@@ -760,15 +760,6 @@ html[lang="ja"] .sub-title { letter-spacing: .08em; }
   border-left: 2px solid var(--accent);
 }
 .pub-abstract p { margin: 0; font-size: var(--fs-sm); line-height: var(--lh-body); }
-.pub-bibtex {
-  margin: var(--s3) 0 0;
-  padding: var(--s4);
-  overflow-x: auto;
-  border-radius: var(--radius);
-  background: var(--surface);
-  font-size: var(--fs-xs);
-  line-height: var(--lh-snug);
-}
 
 /* ===== 発表 ===== */
 .pres-cat + .pres-cat { margin-top: var(--s7); }

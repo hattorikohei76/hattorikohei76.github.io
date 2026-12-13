@@ -3,8 +3,14 @@
 // 日付が今日以降のものは「これからの予定」、過ぎたものは「これまで」に自動で分かれます。
 // date: "YYYY.MM.DD" / ja: 日本語 / en: 英語（リンクは <a href="..."> で書けます）
 // jaPast / enPast: （任意）予定が過ぎたあとに自動で切り替わる過去形の文
-// type: 種類のラベル（talk=口頭発表 / poster=ポスター発表 / invited=招待講演 / seminar=セミナー / visit=滞在 / award=受賞 / info=お知らせ）
+// type: 種類のラベル（talk=口頭発表 / poster=ポスター発表 / invited=招待講演 / seminar=セミナー / visit=滞在 / award=受賞 / paper=論文 / info=お知らせ）
 window.NEWS = [
+  {
+    date: "2026.12.11",
+    type: "paper",
+    ja: "北海道大学の印田朱音さん（筆頭著者）・速水賢先生、明治大学の楠瀬博明先生との共著論文「<a href=\"https://doi.org/10.1103/1qws-j6sh\" target=\"_blank\" rel=\"noopener\">Antiparallel spin polarizations as quadratic response in chiral systems</a>」が <i>Physical Review B</i> にアクセプトされました。",
+    en: "Our paper “<a href=\"https://doi.org/10.1103/1qws-j6sh\" target=\"_blank\" rel=\"noopener\">Antiparallel spin polarizations as quadratic response in chiral systems</a>,” with Akane Inda (first author) and Satoru Hayami of Hokkaido University and Hiroaki Kusunose of Meiji University, has been accepted for publication in <i>Physical Review B</i>."
+  },
   {
     date: "2026.12.14–15",
     type: "poster",

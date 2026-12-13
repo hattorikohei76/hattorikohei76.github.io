@@ -334,6 +334,7 @@
     seminar: { ja: "セミナー", en: "Seminar" },
     visit:   { ja: "滞在",     en: "Visit" },
     award:   { ja: "受賞",     en: "Award" },
+    paper:   { ja: "論文",     en: "Paper" },
     info:    { ja: "お知らせ", en: "News" }
   };
 

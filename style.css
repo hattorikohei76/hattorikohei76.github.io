@@ -30,6 +30,7 @@
   --tag-seminar: #2f7d5b;
   --tag-visit: #7a4fa8;
   --tag-award: #a87a12;
+  --tag-paper: #b0306a;
   --tag-info: #6b7280;
 
   /* 書体 */
@@ -109,6 +110,7 @@
     --tag-seminar: #6fcf9f;
     --tag-visit: #c3a2ee;
     --tag-award: #e6c25a;
+    --tag-paper: #f08bbb;
     --tag-info: #a2a8b1;
     color-scheme: dark;
     --canvas-opacity: .9;
@@ -138,6 +140,7 @@
   --tag-seminar: #6fcf9f;
   --tag-visit: #c3a2ee;
   --tag-award: #e6c25a;
+  --tag-paper: #f08bbb;
   --tag-info: #a2a8b1;
   color-scheme: dark;
   --canvas-opacity: .9;
@@ -647,6 +650,7 @@ html[lang="ja"] .sub-title { letter-spacing: .08em; }
 .news-tag-seminar { --tag-color: var(--tag-seminar); }
 .news-tag-visit   { --tag-color: var(--tag-visit); }
 .news-tag-award   { --tag-color: var(--tag-award); }
+.news-tag-paper   { --tag-color: var(--tag-paper); }
 .news-tag-info    { --tag-color: var(--tag-info); }
 
 /* これからの予定 */

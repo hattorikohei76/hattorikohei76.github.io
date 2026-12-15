@@ -312,8 +312,8 @@ html[lang="en"] [data-ja] { display: none; }
 /* 言語とテーマのボタンをまとめる枠 */
 .nav-tools { display: flex; align-items: center; gap: var(--s2); }
 
-/* ライト / ダーク切替 */
-.theme-toggle {
+/* ライト / ダーク切替・背景アニメーションの停止 / 再生 */
+.theme-toggle, .motion-toggle {
   display: grid;
   place-items: center;
   width: 2.1rem;
@@ -326,8 +326,8 @@ html[lang="en"] [data-ja] { display: none; }
   cursor: pointer;
   transition: border-color var(--t-fast), color var(--t-fast);
 }
-.theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
-.theme-toggle svg {
+.theme-toggle:hover, .motion-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.theme-toggle svg, .motion-toggle svg {
   width: 1.05rem;
   height: 1.05rem;
   fill: none;
@@ -338,6 +338,12 @@ html[lang="en"] [data-ja] { display: none; }
 }
 .theme-toggle .icon-sun  { display: var(--icon-sun); }
 .theme-toggle .icon-moon { display: var(--icon-moon); }
+.motion-toggle .icon-play { display: none; }
+.motion-toggle .icon-play path { fill: currentColor; }
+.motion-off .motion-toggle .icon-pause { display: none; }
+.motion-off .motion-toggle .icon-play { display: block; }
+html:not(.js) .motion-toggle { display: none; }  /* JavaScript が動かないときは出さない */
+.motion-toggle[hidden] { display: none; }
 
 .menu-toggle {
   display: none;

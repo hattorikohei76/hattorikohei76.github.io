@@ -129,7 +129,11 @@
 // 陰影は左上からの平行光源で計算する。ヘリシティはブロッホ型（π/2）に固定し、格子全体をスライドさせる。
 (function () {
   const canvas = document.querySelector(".hero-canvas");
-  if (!canvas) return;
+  if (!canvas) {  // 背景のないページでは止める / 再生ボタンを出さない
+    const b = document.querySelector(".motion-toggle");
+    if (b) b.hidden = true;
+    return;
+  }
   const ctx = canvas.getContext("2d");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isPageHead = !!canvas.closest(".page-head");
@@ -148,9 +152,16 @@
   const LIGHT = normalize([-0.45, -0.75, 0.5]); // 光源の向き（カメラ座標：x 右, y 下, z 手前）
   const HALF = normalize([LIGHT[0], LIGHT[1], LIGHT[2] + 1]); // ハイライト用
 
+  // 背景の動き：止める / 再生ボタンで選んだもの → なければ OS の「視差効果を減らす」設定に従う
+  const root = document.documentElement;
+  const motionBtn = document.querySelector(".motion-toggle");
+  let savedMotion = null;
+  try { savedMotion = localStorage.getItem("motion"); } catch (e) {}
+  let playing = savedMotion === "on" ? true : savedMotion === "off" ? false : !reduceMotion;
+  let visible = true;
+
   let width = 0, height = 0, dpr = 1, D = 1500;
   let up = [43, 76, 155], mid = [150, 150, 185], down = [194, 85, 61];
-  let running = true;
 
   function normalize(v) {
     const n = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -275,7 +286,7 @@
     const y0 = Math.floor(worldY(-30) / SPACING) * SPACING;
     const y1 = Math.ceil(worldY(height + 30) / SPACING) * SPACING;
     // スライディング：電流で駆動されたように格子全体を一定速度で動かす（ホール角だけ斜めにずれる）
-    const travel = reduceMotion ? 0 : SLIDE_SPEED * t / 1000;
+    const travel = SLIDE_SPEED * t / 1000;
     const shiftX = width * 0.04 - travel * Math.cos(SKX_HALL);
     const shiftY = -travel * Math.sin(SKX_HALL);
 
@@ -300,10 +311,36 @@
     ctx.globalAlpha = 1;
   }
 
-  let last = 0;
-  function loop(t) {
-    if (running && t - last > 40) { draw(t); last = t; }  // 約 25fps
-    requestAnimationFrame(loop);
+  // elapsed：動いていた時間の合計。止めて再生したときは止めた位置から続ける
+  let elapsed = 0, last = 0, prev = null, rafId = 0;
+  function tick(t) {
+    rafId = 0;
+    if (!(playing && visible)) return;
+    if (prev !== null) elapsed += Math.min(t - prev, 100);
+    prev = t;
+    if (elapsed - last >= 40) { draw(elapsed); last = elapsed; }  // 約 25fps
+    rafId = requestAnimationFrame(tick);
+  }
+  function start() {
+    if (!rafId && playing && visible) { prev = null; rafId = requestAnimationFrame(tick); }
+  }
+
+  function setPlaying(p, save) {
+    playing = p;
+    root.classList.toggle("motion-off", !p);
+    if (motionBtn) {
+      const text = p ? "背景のアニメーションを止める / Pause background animation"
+                     : "背景のアニメーションを再生 / Play background animation";
+      motionBtn.setAttribute("aria-label", text);
+      motionBtn.title = text;
+    }
+    if (save) {
+      try {
+        if (p === !reduceMotion) localStorage.removeItem("motion");  // OS の設定と同じなら記憶しない
+        else localStorage.setItem("motion", p ? "on" : "off");
+      } catch (e) {}
+    }
+    start();
   }
 
   readColors();
@@ -313,10 +350,9 @@
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColors(); draw(last); });
   document.addEventListener("themechange", () => { readColors(); draw(last); });
 
-  if (!reduceMotion) {
-    new IntersectionObserver(([e]) => { running = e.isIntersecting; }).observe(canvas);
-    requestAnimationFrame(loop);
-  }
+  if (motionBtn) motionBtn.addEventListener("click", () => setPlaying(!playing, true));
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(canvas);
+  setPlaying(playing, false);
 })();
 
 // ===== ニュース（news-data.js の内容を表示） =====

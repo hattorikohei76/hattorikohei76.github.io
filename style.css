@@ -312,8 +312,8 @@ html[lang="en"] [data-ja] { display: none; }
 /* 言語とテーマのボタンをまとめる枠 */
 .nav-tools { display: flex; align-items: center; gap: var(--s2); }
 
-/* ライト / ダーク切替・背景アニメーションの停止 / 再生 */
-.theme-toggle, .motion-toggle {
+/* ライト / ダーク切替 */
+.theme-toggle {
   display: grid;
   place-items: center;
   width: 2.1rem;
@@ -326,8 +326,8 @@ html[lang="en"] [data-ja] { display: none; }
   cursor: pointer;
   transition: border-color var(--t-fast), color var(--t-fast);
 }
-.theme-toggle:hover, .motion-toggle:hover { border-color: var(--accent); color: var(--accent); }
-.theme-toggle svg, .motion-toggle svg {
+.theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.theme-toggle svg {
   width: 1.05rem;
   height: 1.05rem;
   fill: none;
@@ -338,12 +338,6 @@ html[lang="en"] [data-ja] { display: none; }
 }
 .theme-toggle .icon-sun  { display: var(--icon-sun); }
 .theme-toggle .icon-moon { display: var(--icon-moon); }
-.motion-toggle .icon-play { display: none; }
-.motion-toggle .icon-play path { fill: currentColor; }
-.motion-off .motion-toggle .icon-pause { display: none; }
-.motion-off .motion-toggle .icon-play { display: block; }
-html:not(.js) .motion-toggle { display: none; }  /* JavaScript が動かないときは出さない */
-.motion-toggle[hidden] { display: none; }
 
 .menu-toggle {
   display: none;
@@ -823,20 +817,60 @@ html[lang="ja"] .sub-title { letter-spacing: .08em; }
 
 /* 発表地の地図 */
 .map-figure { margin: 0 0 var(--s7); }
-.talk-map { display: block; width: 100%; max-width: 1000px; height: auto; overflow: visible; }
+/* 広い画面では世界と日本を横に並べ、狭い画面では縦に積む */
+.maps { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); align-items: center; gap: var(--s5); }
+.map-wrap { --dot: 8px; position: relative; }
+.talk-map { display: block; width: 100%; height: auto; overflow: visible; }
+.talk-map-japan { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); }
 .map-land { fill: color-mix(in srgb, var(--accent) var(--map-fill), var(--surface)); stroke: color-mix(in srgb, var(--accent) var(--map-stroke), var(--surface)); stroke-width: .6; }
-.map-dot { fill: var(--warm); stroke: var(--bg); stroke-width: 2; }
-.map-pulse {
-  fill: var(--warm);
-  opacity: .35;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: map-pulse 2.6s ease-out infinite;
+/* 点。カーソルとの距離は script.js で測るので、点そのものはマウスに反応させない */
+.map-site {
+  position: absolute;
+  width: var(--dot);
+  height: var(--dot);
+  margin: calc(var(--dot) / -2) 0 0 calc(var(--dot) / -2);
+  border-radius: 50%;
+  outline: none;
+  pointer-events: none;
 }
-.map-site-home .map-pulse { animation-delay: .8s; }
+.map-site::before, .map-site::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--warm);
+}
+.map-site::before { opacity: .35; animation: map-pulse 2.6s ease-out infinite; }
+.map-site::after { box-shadow: 0 0 0 1px var(--bg); transition: transform var(--t-fast); }
+.map-site.is-on { z-index: 1; }
+.map-site.is-on::after { transform: scale(1.5); }
+.map-site:focus-visible::after { box-shadow: 0 0 0 2px var(--accent); }
 @keyframes map-pulse {
   0%   { transform: scale(1);   opacity: .45; }
   100% { transform: scale(3.2); opacity: 0; }
+}
+/* 点に合わせたときに出る地名 */
+.map-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  padding: var(--s1) var(--s3);
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: var(--lh-snug);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--t-fast);
+}
+.map-tip.is-on { opacity: 1; }
+@media (max-width: 720px) {
+  .maps { grid-template-columns: minmax(0, 1fr); }
+  .map-wrap { --dot: 7px; }
 }
 .map-figure figcaption { margin-top: var(--s2); font-size: var(--fs-sm); color: var(--faint); }
 
@@ -1160,7 +1194,8 @@ html[lang="en"] .project-sub { text-transform: uppercase; }
   html { scroll-behavior: auto; }
   .js .reveal { opacity: 1; transform: none; transition: none; }
   .js .hero .hero-inner > * { animation: none; }
-  .map-pulse { animation: none; opacity: 0; }
+  .map-site::before { animation: none; opacity: 0; }
+  .map-site::after, .map-tip { transition: none; }
   a, .arrow, .nav-indicator.is-ready, .to-top span { transition: none; }
   .btn:hover, .page-jump a:hover, .dl-btn:hover, a.tag:hover, .tag-btn:hover,
   .to-top.is-visible:hover, a:hover .arrow { transform: none; }

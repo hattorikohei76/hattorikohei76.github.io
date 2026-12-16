@@ -129,11 +129,7 @@
 // 陰影は左上からの平行光源で計算する。ヘリシティはブロッホ型（π/2）に固定し、格子全体をスライドさせる。
 (function () {
   const canvas = document.querySelector(".hero-canvas");
-  if (!canvas) {  // 背景のないページでは止める / 再生ボタンを出さない
-    const b = document.querySelector(".motion-toggle");
-    if (b) b.hidden = true;
-    return;
-  }
+  if (!canvas) return;
   const ctx = canvas.getContext("2d");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isPageHead = !!canvas.closest(".page-head");
@@ -152,16 +148,9 @@
   const LIGHT = normalize([-0.45, -0.75, 0.5]); // 光源の向き（カメラ座標：x 右, y 下, z 手前）
   const HALF = normalize([LIGHT[0], LIGHT[1], LIGHT[2] + 1]); // ハイライト用
 
-  // 背景の動き：止める / 再生ボタンで選んだもの → なければ OS の「視差効果を減らす」設定に従う
-  const root = document.documentElement;
-  const motionBtn = document.querySelector(".motion-toggle");
-  let savedMotion = null;
-  try { savedMotion = localStorage.getItem("motion"); } catch (e) {}
-  let playing = savedMotion === "on" ? true : savedMotion === "off" ? false : !reduceMotion;
-  let visible = true;
-
   let width = 0, height = 0, dpr = 1, D = 1500;
   let up = [43, 76, 155], mid = [150, 150, 185], down = [194, 85, 61];
+  let running = true;
 
   function normalize(v) {
     const n = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -286,7 +275,7 @@
     const y0 = Math.floor(worldY(-30) / SPACING) * SPACING;
     const y1 = Math.ceil(worldY(height + 30) / SPACING) * SPACING;
     // スライディング：電流で駆動されたように格子全体を一定速度で動かす（ホール角だけ斜めにずれる）
-    const travel = SLIDE_SPEED * t / 1000;
+    const travel = reduceMotion ? 0 : SLIDE_SPEED * t / 1000;
     const shiftX = width * 0.04 - travel * Math.cos(SKX_HALL);
     const shiftY = -travel * Math.sin(SKX_HALL);
 
@@ -311,36 +300,10 @@
     ctx.globalAlpha = 1;
   }
 
-  // elapsed：動いていた時間の合計。止めて再生したときは止めた位置から続ける
-  let elapsed = 0, last = 0, prev = null, rafId = 0;
-  function tick(t) {
-    rafId = 0;
-    if (!(playing && visible)) return;
-    if (prev !== null) elapsed += Math.min(t - prev, 100);
-    prev = t;
-    if (elapsed - last >= 40) { draw(elapsed); last = elapsed; }  // 約 25fps
-    rafId = requestAnimationFrame(tick);
-  }
-  function start() {
-    if (!rafId && playing && visible) { prev = null; rafId = requestAnimationFrame(tick); }
-  }
-
-  function setPlaying(p, save) {
-    playing = p;
-    root.classList.toggle("motion-off", !p);
-    if (motionBtn) {
-      const text = p ? "背景のアニメーションを止める / Pause background animation"
-                     : "背景のアニメーションを再生 / Play background animation";
-      motionBtn.setAttribute("aria-label", text);
-      motionBtn.title = text;
-    }
-    if (save) {
-      try {
-        if (p === !reduceMotion) localStorage.removeItem("motion");  // OS の設定と同じなら記憶しない
-        else localStorage.setItem("motion", p ? "on" : "off");
-      } catch (e) {}
-    }
-    start();
+  let last = 0;
+  function loop(t) {
+    if (running && t - last > 40) { draw(t); last = t; }  // 約 25fps
+    requestAnimationFrame(loop);
   }
 
   readColors();
@@ -350,9 +313,10 @@
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColors(); draw(last); });
   document.addEventListener("themechange", () => { readColors(); draw(last); });
 
-  if (motionBtn) motionBtn.addEventListener("click", () => setPlaying(!playing, true));
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(canvas);
-  setPlaying(playing, false);
+  if (!reduceMotion) {
+    new IntersectionObserver(([e]) => { running = e.isIntersecting; }).observe(canvas);
+    requestAnimationFrame(loop);
+  }
 })();
 
 // ===== ニュース（news-data.js の内容を表示） =====
@@ -491,6 +455,59 @@
     });
   });
 })();
+
+// ===== 発表地の地図：点にカーソルを近づけると地名を表示（スマホはタップ、キーボードは Tab） =====
+// 点が小さく、関東などは隣どうしが近いので、カーソルにいちばん近い点を選ぶ。
+// 地名は publications.html の各点の data-place-ja / data-place-en に書く。
+document.querySelectorAll(".map-wrap").forEach(function (wrap) {
+  const MOUSE = 14, TOUCH = 24;   // 反応する距離（px）
+  const sites = Array.prototype.slice.call(wrap.querySelectorAll(".map-site"));
+  const tip = document.createElement("div");
+  const ja = document.createElement("span"), en = document.createElement("span");
+  let current = null;
+  tip.className = "map-tip";
+  tip.setAttribute("aria-hidden", "true");   // 読み上げには各点の aria-label を使う
+  ja.setAttribute("data-ja", "");
+  en.setAttribute("data-en", "");
+  tip.append(ja, en);
+  wrap.appendChild(tip);
+
+  function nearest(e, limit) {
+    let best = null, bestD = limit;
+    sites.forEach(function (site) {
+      const r = site.getBoundingClientRect();
+      const d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+      if (d < bestD) { best = site; bestD = d; }
+    });
+    return best;
+  }
+  function show(site) {
+    if (site === current) return;
+    if (current) current.classList.remove("is-on");
+    current = site;
+    tip.classList.toggle("is-on", !!site);
+    if (!site) return;
+    site.classList.add("is-on");
+    ja.textContent = site.getAttribute("data-place-ja");
+    en.textContent = site.getAttribute("data-place-en");
+    const w = wrap.getBoundingClientRect(), r = site.getBoundingClientRect();
+    const x = r.left + r.width / 2 - w.left - tip.offsetWidth / 2;
+    const left = Math.max(0, Math.min(x, w.width - tip.offsetWidth));   // 地図の左右からはみ出さない
+    const top = r.top - w.top - tip.offsetHeight - 8;                   // 点の少し上
+    tip.style.transform = "translate(" + left + "px," + top + "px)";
+  }
+
+  wrap.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") show(nearest(e, MOUSE)); });
+  wrap.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") show(null); });
+  wrap.addEventListener("click", function (e) { show(nearest(e, e.pointerType === "mouse" ? MOUSE : TOUCH)); });
+  sites.forEach(function (site) {
+    site.addEventListener("focus", function () { show(site); });
+    site.addEventListener("blur", function () { show(null); });
+  });
+  document.addEventListener("pointerdown", function (e) { if (!wrap.contains(e.target)) show(null); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") show(null); });
+  window.addEventListener("resize", function () { show(null); });
+});
 
 // ===== 追従する目次（今見ている場所に印）と、先頭へ戻るボタン =====
 (function () {
